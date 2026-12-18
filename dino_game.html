@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dino Runner</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(#dff5ff,#f7f7e8);font-family:Arial,sans-serif;color:#263238}
+.game{width:min(920px,94vw);text-align:center}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:8px 0;color:#277b45}.score{font-size:20px;font-weight:bold}
+canvas{width:100%;height:auto;border:3px solid #4b8f52;border-radius:14px;background:#f7fcff;display:block;touch-action:manipulation;box-shadow:0 8px 24px #0002}
+.help{color:#52616b;margin:12px 0}.controls{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+button{border:0;border-radius:12px;padding:12px 24px;font-size:17px;font-weight:bold;background:#2f914d;color:white;box-shadow:0 3px 0 #206a37;cursor:pointer}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 #206a37}
+</style>
+</head>
+<body>
+<main class="game">
+ <div class="top"><h1>🦖 Dino Runner</h1><div class="score">Score: <span id="score">0</span> &nbsp; Best: <span id="best">0</span></div></div>
+ <canvas id="game" width="900" height="360" aria-label="Dinosaur running game"></canvas>
+ <p class="help">Press SPACE / ↑ or tap the game to jump. Avoid the cactuses!</p>
+ <div class="controls"><button id="jump">JUMP</button><button id="restart">RESTART</button></div>
+</main>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const scoreEl=document.getElementById('score'),bestEl=document.getElementById('best');
+let dino,obstacles,clouds,score,best,speed,frame,playing,gameOver;
+best=Number(localStorage.getItem('dinoBest')||0);bestEl.textContent=best;
+function reset(){dino={x:90,y:270,w:46,h:52,vy:0,ground:270};obstacles=[];clouds=[{x:180,y:65},{x:530,y:95},{x:800,y:48}];score=0;speed=6;frame=0;playing=true;gameOver=false;scoreEl.textContent=0;loop()}
+function jump(){if(gameOver){reset();return}if(playing&&dino.y>=dino.ground-1)dino.vy=-14}
+function drawDino(){let x=dino.x,y=dino.y;ctx.fillStyle='#318b4d';ctx.fillRect(x+8,y+15,29,31);ctx.fillRect(x+25,y+2,22,22);ctx.fillRect(x+39,y+10,15,9);ctx.fillStyle='white';ctx.fillRect(x+39,y+6,5,5);ctx.fillStyle='#18251c';ctx.fillRect(x+42,y+7,2,3);ctx.fillStyle='#318b4d';ctx.fillRect(x+1,y+22,12,7);ctx.fillRect(x+13,y+43,9,12);ctx.fillRect(x+31,y+43,9,12);ctx.fillRect(x+21,y+25,8,7)}
+function drawCactus(o){ctx.fillStyle='#258a48';ctx.fillRect(o.x,o.y,o.w,o.h);ctx.fillRect(o.x-9,o.y+15,10,8);ctx.fillRect(o.x-9,o.y+15,7,20);ctx.fillRect(o.x+o.w-1,o.y+25,9,8);ctx.fillRect(o.x+o.w+2,o.y+25,7,17)}
+function collide(a,b){return a.x+ a.w-8>b.x+4&&a.x+8<b.x+b.w-4&&a.y+a.h-5>b.y+3&&a.y+5<b.y+b.h}
+function draw(){
+ ctx.clearRect(0,0,900,360);
+ // clouds
+ ctx.fillStyle='#d5eaf1';clouds.forEach(c=>{ctx.beginPath();ctx.arc(c.x,c.y,17,0,Math.PI*2);ctx.arc(c.x+19,c.y-7,21,0,Math.PI*2);ctx.arc(c.x+40,c.y,15,0,Math.PI*2);ctx.fill()});
+ // ground
+ ctx.strokeStyle='#7c9a76';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,323);ctx.lineTo(900,323);ctx.stroke();
+ ctx.fillStyle='#b1c7a4';for(let i=0;i<18;i++)ctx.fillRect((i*67-frame*speed*.8%67),331,24,3);
+ drawDino();obstacles.forEach(drawCactus);
+ if(!playing){ctx.fillStyle='#1e293b';ctx.textAlign='center';ctx.font='bold 38px Arial';ctx.fillText('GAME OVER',450,145);ctx.font='20px Arial';ctx.fillText('Tap JUMP or press SPACE to play again',450,180)}
+}
+function loop(){
+ if(!playing){draw();return}
+ frame++;dino.vy+=.72;dino.y+=dino.vy;if(dino.y>dino.ground){dino.y=dino.ground;dino.vy=0}
+ if(frame%Math.max(48,Math.floor(95-speed*3))===0)obstacles.push({x:920,y:278,w:25+Math.random()*13,h:45+Math.random()*18});
+ obstacles.forEach(o=>o.x-=speed);obstacles=obstacles.filter(o=>o.x>-60);
+ clouds.forEach(c=>{c.x-=1.2;if(c.x<-60)c.x=950});
+ for(const o of obstacles){if(collide(dino,o)){playing=false;gameOver=true}}
+ score=Math.floor(frame/5);speed=6+Math.min(score/180,7);scoreEl.textContent=score;
+ if(score>best){best=score;bestEl.textContent=best;localStorage.setItem('dinoBest',best)}
+ draw();if(playing)requestAnimationFrame(loop)
+}
+document.addEventListener('keydown',e=>{if(e.code==='Space'||e.code==='ArrowUp'){e.preventDefault();jump()}});
+canvas.addEventListener('pointerdown',jump);document.getElementById('jump').addEventListener('click',jump);document.getElementById('restart').addEventListener('click',reset);
+reset();
+</script>
+</body>
+</html>
